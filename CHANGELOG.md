@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.2] - 2026-11-28
+
+### Changed
+- Added `"categories": ["switch"]` to `manifest.json` for HACS validation.
+- Updated GitHub Actions (`checkout@v7`, `setup-python@v7`) to resolve Node.js 20 deprecation warnings.
+
 ## [0.2.1] - 2026-11-28
 
 ### Added
