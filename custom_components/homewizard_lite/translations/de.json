@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HomeWizard Lite verbinden",
+        "description": "Gib deine Zugangsdaten aus der HomeWizard Lite App ein.",
+        "data": {
+          "username": "E-Mail-Adresse",
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Ungültige E-Mail-Adresse oder falsches Passwort.",
+      "cannot_connect": "Verbindung zur HomeWizard Cloud fehlgeschlagen."
+    },
+    "abort": {
+      "already_configured": "Dieser Account ist bereits eingerichtet."
+    }
+  }
+}

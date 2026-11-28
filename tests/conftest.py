@@ -1,0 +1,157 @@
+"""Pytest configuration and lightweight Home Assistant stubs for unit tests."""
+
+from __future__ import annotations
+
+import sys
+import types
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock
+
+
+def _install_homeassistant_stubs() -> None:
+    """Install minimal homeassistant module stubs when HA is not installed."""
+    if "homeassistant" in sys.modules:
+        return
+
+    ha = types.ModuleType("homeassistant")
+    const = types.ModuleType("homeassistant.const")
+    core = types.ModuleType("homeassistant.core")
+    exceptions = types.ModuleType("homeassistant.exceptions")
+    config_entries = types.ModuleType("homeassistant.config_entries")
+    data_entry_flow = types.ModuleType("homeassistant.data_entry_flow")
+    helpers = types.ModuleType("homeassistant.helpers")
+    aiohttp_client = types.ModuleType("homeassistant.helpers.aiohttp_client")
+    entity_platform = types.ModuleType("homeassistant.helpers.entity_platform")
+    components = types.ModuleType("homeassistant.components")
+    switch_mod = types.ModuleType("homeassistant.components.switch")
+
+    class Platform(StrEnum):
+        SWITCH = "switch"
+
+    const.CONF_USERNAME = "username"
+    const.CONF_PASSWORD = "password"
+    const.Platform = Platform
+
+    class AbortFlow(Exception):
+        def __init__(self, reason: str) -> None:
+            super().__init__(reason)
+            self.reason = reason
+
+    data_entry_flow.AbortFlow = AbortFlow
+
+    @dataclass
+    class ConfigEntry:
+        entry_id: str = "test_entry_id"
+        data: dict[str, Any] = field(default_factory=dict)
+
+    class ConfigFlow:
+        def __init_subclass__(cls, domain: str | None = None, **kwargs: Any) -> None:
+            super().__init_subclass__(**kwargs)
+            cls.domain = domain
+
+        def __init__(self) -> None:
+            self.hass: Any = None
+            self._unique_id: str | None = None
+            self._configured_unique_ids: set[str] = set()
+
+        async def async_set_unique_id(self, unique_id: str) -> None:
+            self._unique_id = unique_id
+
+        def _abort_if_unique_id_configured(self) -> None:
+            if self._unique_id in self._configured_unique_ids:
+                raise AbortFlow("already_configured")
+
+        def async_create_entry(self, *, title: str, data: dict[str, Any]) -> dict[str, Any]:
+            return {"type": "create_entry", "title": title, "data": data}
+
+        def async_show_form(
+            self,
+            *,
+            step_id: str,
+            data_schema: Any = None,
+            errors: dict[str, str] | None = None,
+        ) -> dict[str, Any]:
+            return {
+                "type": "form",
+                "step_id": step_id,
+                "data_schema": data_schema,
+                "errors": errors or {},
+            }
+
+    config_entries.ConfigEntry = ConfigEntry
+    config_entries.ConfigFlow = ConfigFlow
+
+    class HomeAssistant:
+        def __init__(self) -> None:
+            self.data: dict[str, Any] = {}
+            self.config_entries = MagicMock()
+            self.config_entries.async_forward_entry_setups = AsyncMock(return_value=True)
+            self.config_entries.async_unload_platforms = AsyncMock(return_value=True)
+
+    core.HomeAssistant = HomeAssistant
+
+    class ConfigEntryAuthFailed(Exception):
+        pass
+
+    class ConfigEntryNotReady(Exception):
+        pass
+
+    exceptions.ConfigEntryAuthFailed = ConfigEntryAuthFailed
+    exceptions.ConfigEntryNotReady = ConfigEntryNotReady
+
+    aiohttp_client.async_get_clientsession = MagicMock()
+    entity_platform.AddEntitiesCallback = Any
+
+    class SwitchEntity:
+        _attr_assumed_state: bool = False
+        _attr_should_poll: bool = True
+        _attr_has_entity_name: bool = False
+        _attr_name: str | None = None
+        _attr_unique_id: str | None = None
+        _attr_is_on: bool | None = None
+
+        @property
+        def name(self) -> str | None:
+            return self._attr_name
+
+        @property
+        def unique_id(self) -> str | None:
+            return self._attr_unique_id
+
+        @property
+        def is_on(self) -> bool | None:
+            return self._attr_is_on
+
+        @property
+        def assumed_state(self) -> bool:
+            return self._attr_assumed_state
+
+        @property
+        def should_poll(self) -> bool:
+            return self._attr_should_poll
+
+        @property
+        def has_entity_name(self) -> bool:
+            return self._attr_has_entity_name
+
+        def async_write_ha_state(self) -> None:
+            pass
+
+    switch_mod.SwitchEntity = SwitchEntity
+
+    sys.modules["homeassistant"] = ha
+    sys.modules["homeassistant.const"] = const
+    sys.modules["homeassistant.core"] = core
+    sys.modules["homeassistant.exceptions"] = exceptions
+    sys.modules["homeassistant.config_entries"] = config_entries
+    sys.modules["homeassistant.data_entry_flow"] = data_entry_flow
+    sys.modules["homeassistant.helpers"] = helpers
+    sys.modules["homeassistant.helpers.aiohttp_client"] = aiohttp_client
+    sys.modules["homeassistant.helpers.entity_platform"] = entity_platform
+    sys.modules["homeassistant.components"] = components
+    sys.modules["homeassistant.components.switch"] = switch_mod
+
+
+_install_homeassistant_stubs()

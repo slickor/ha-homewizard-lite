@@ -1,0 +1,94 @@
+"""Unit tests for HomeWizard Lite config flow."""
+
+from __future__ import annotations
+
+from unittest.mock import AsyncMock, patch
+
+import aiohttp
+import pytest
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import AbortFlow
+
+from custom_components.homewizard_lite.api import HomeWizardLiteAuthError
+from custom_components.homewizard_lite.config_flow import HomeWizardLiteConfigFlow
+from custom_components.homewizard_lite.const import DEFAULT_NAME
+
+
+async def test_user_step_shows_form_initially() -> None:
+    """Calling async_step_user with no input returns the user form."""
+    flow = HomeWizardLiteConfigFlow()
+    flow.hass = HomeAssistant()
+
+    result = await flow.async_step_user()
+
+    assert result["type"] == "form"
+    assert result["step_id"] == "user"
+    assert result["errors"] == {}
+
+
+async def test_user_step_creates_entry_on_valid_login() -> None:
+    """Valid credentials create a config entry with lowercased unique_id."""
+    flow = HomeWizardLiteConfigFlow()
+    flow.hass = HomeAssistant()
+
+    user_input = {CONF_USERNAME: "User@Example.com", CONF_PASSWORD: "secret"}
+    with patch(
+        "custom_components.homewizard_lite.config_flow.HomeWizardLiteApi.async_login",
+        new=AsyncMock(return_value="tok"),
+    ):
+        result = await flow.async_step_user(user_input)
+
+    assert result["type"] == "create_entry"
+    assert result["title"] == DEFAULT_NAME
+    assert result["data"] == user_input
+    assert flow._unique_id == "user@example.com"
+
+
+async def test_user_step_invalid_auth_error() -> None:
+    """HomeWizardLiteAuthError sets invalid_auth error on the form."""
+    flow = HomeWizardLiteConfigFlow()
+    flow.hass = HomeAssistant()
+
+    user_input = {CONF_USERNAME: "user@example.com", CONF_PASSWORD: "wrong"}
+    with patch(
+        "custom_components.homewizard_lite.config_flow.HomeWizardLiteApi.async_login",
+        new=AsyncMock(side_effect=HomeWizardLiteAuthError("bad")),
+    ):
+        result = await flow.async_step_user(user_input)
+
+    assert result["type"] == "form"
+    assert result["errors"] == {"base": "invalid_auth"}
+
+
+async def test_user_step_cannot_connect_error() -> None:
+    """Network/cloud errors set cannot_connect error on the form."""
+    flow = HomeWizardLiteConfigFlow()
+    flow.hass = HomeAssistant()
+
+    user_input = {CONF_USERNAME: "user@example.com", CONF_PASSWORD: "secret"}
+    with patch(
+        "custom_components.homewizard_lite.config_flow.HomeWizardLiteApi.async_login",
+        new=AsyncMock(side_effect=aiohttp.ClientError("timeout")),
+    ):
+        result = await flow.async_step_user(user_input)
+
+    assert result["type"] == "form"
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_user_step_aborts_if_already_configured() -> None:
+    """Duplicate account unique_id aborts with already_configured."""
+    flow = HomeWizardLiteConfigFlow()
+    flow.hass = HomeAssistant()
+    flow._configured_unique_ids.add("user@example.com")
+
+    user_input = {CONF_USERNAME: "USER@example.com", CONF_PASSWORD: "secret"}
+    with (
+        patch(
+            "custom_components.homewizard_lite.config_flow.HomeWizardLiteApi.async_login",
+            new=AsyncMock(return_value="tok"),
+        ),
+        pytest.raises(AbortFlow, match="already_configured"),
+    ):
+        await flow.async_step_user(user_input)
