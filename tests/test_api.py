@@ -225,3 +225,23 @@ async def test_async_switch_reauthenticates_on_401() -> None:
     retry_call = session.post.call_args_list[1]
     assert retry_call.kwargs["headers"]["X-Session-Token"] == "fresh-token"
     assert retry_call.kwargs["timeout"] == REQUEST_TIMEOUT
+
+
+async def test_async_switch_retries_once_on_server_disconnected() -> None:
+    """ServerDisconnectedError retries once with the same token without re-login."""
+    disconnect_cm = MagicMock()
+    disconnect_cm.__aenter__ = AsyncMock(
+        side_effect=aiohttp.ServerDisconnectedError("closed")
+    )
+    disconnect_cm.__aexit__ = AsyncMock(return_value=None)
+
+    session = MagicMock()
+    session.post.side_effect = [disconnect_cm, _make_response(200)]
+
+    api = HomeWizardLiteApi(session, "user@example.com", "pw")
+    api._session_token = "tok-1"
+
+    await api.async_switch("plug-1", "dev-1", True)
+
+    assert session.post.call_count == 2
+    session.get.assert_not_called()

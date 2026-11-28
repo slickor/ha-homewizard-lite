@@ -2,6 +2,7 @@ import asyncio
 import base64
 import hashlib
 import logging
+from typing import Any
 
 import aiohttp
 
@@ -9,6 +10,7 @@ from .const import LOGIN_URL, PLUGS_URL
 
 _LOGGER = logging.getLogger(__name__)
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=15)
+DISCONNECT_RETRY_DELAY = 0.2
 
 
 class HomeWizardLiteAuthError(Exception):
@@ -66,45 +68,62 @@ class HomeWizardLiteApi:
                 return self._session_token
             return await self._perform_login()
 
-    async def async_get_plugs(self) -> list[dict]:
-        """Alle Smartplugs und angelernten Geräte abrufen."""
+    async def _send_request(
+        self,
+        method: str,
+        url: str,
+        headers: dict[str, str],
+        json_payload: dict[str, Any] | None = None,
+    ) -> Any:
+        """Send a single HTTP request with one retry on abrupt cloud disconnect."""
+        request_fn = self._session.get if method == "GET" else self._session.post
+        kwargs: dict[str, Any] = {"headers": headers, "timeout": REQUEST_TIMEOUT}
+        if json_payload is not None:
+            kwargs["json"] = json_payload
+
+        for attempt in range(2):
+            try:
+                async with request_fn(url, **kwargs) as resp:
+                    if resp.status in (401, 403):
+                        return ("AUTH_ERROR", None)
+                    resp.raise_for_status()
+                    if method == "GET":
+                        return ("OK", await resp.json(content_type=None))
+                    return ("OK", None)
+            except aiohttp.ServerDisconnectedError:
+                if attempt == 0:
+                    _LOGGER.debug("Cloud disconnected abruptly on %s %s; retrying once", method, url)
+                    await asyncio.sleep(DISCONNECT_RETRY_DELAY)
+                    continue
+                raise
+
+    async def _request_with_auth_retry(
+        self,
+        method: str,
+        url: str,
+        json_payload: dict[str, Any] | None = None,
+    ) -> Any:
+        """Execute an authenticated request, refreshing the token once on 401/403."""
         token = await self._ensure_token()
         headers = {"X-Session-Token": token, "Connection": "close"}
+        if json_payload is not None:
+            headers["Content-Type"] = "application/json"
 
-        async with self._session.get(
-            PLUGS_URL, headers=headers, timeout=REQUEST_TIMEOUT
-        ) as resp:
-            if resp.status in (401, 403):
-                token = await self._refresh_token(token)
-                headers["X-Session-Token"] = token
-                async with self._session.get(
-                    PLUGS_URL, headers=headers, timeout=REQUEST_TIMEOUT
-                ) as retry_resp:
-                    retry_resp.raise_for_status()
-                    return await retry_resp.json(content_type=None)
-            resp.raise_for_status()
-            return await resp.json(content_type=None)
+        status, data = await self._send_request(method, url, headers, json_payload)
+        if status == "AUTH_ERROR":
+            token = await self._refresh_token(token)
+            headers["X-Session-Token"] = token
+            status, data = await self._send_request(method, url, headers, json_payload)
+            if status == "AUTH_ERROR":
+                raise HomeWizardLiteAuthError("Authentifizierung nach Token-Refresh fehlgeschlagen")
+        return data
+
+    async def async_get_plugs(self) -> list[dict]:
+        """Alle Smartplugs und angelernten Geräte abrufen."""
+        return await self._request_with_auth_retry("GET", PLUGS_URL)
 
     async def async_switch(self, plug_id: str, device_id: str, turn_on: bool) -> None:
         """Schaltbefehl an ein Gerät senden."""
-        token = await self._ensure_token()
         url = f"{PLUGS_URL}/{plug_id}/devices/{device_id}/action"
         payload = {"action": "On" if turn_on else "Off"}
-        headers = {
-            "X-Session-Token": token,
-            "Content-Type": "application/json",
-            "Connection": "close",
-        }
-
-        async with self._session.post(
-            url, json=payload, headers=headers, timeout=REQUEST_TIMEOUT
-        ) as resp:
-            if resp.status in (401, 403):
-                token = await self._refresh_token(token)
-                headers["X-Session-Token"] = token
-                async with self._session.post(
-                    url, json=payload, headers=headers, timeout=REQUEST_TIMEOUT
-                ) as retry_resp:
-                    retry_resp.raise_for_status()
-                    return
-            resp.raise_for_status()
+        await self._request_with_auth_retry("POST", url, json_payload=payload)

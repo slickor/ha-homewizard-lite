@@ -7,5 +7,5 @@
   "iot_class": "assumed_state",
   "issue_tracker": "https://github.com/slickor/ha-homewizard-lite/issues",
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.2.1"
 }

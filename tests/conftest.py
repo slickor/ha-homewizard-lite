@@ -25,6 +25,7 @@ def _install_homeassistant_stubs() -> None:
     aiohttp_client = types.ModuleType("homeassistant.helpers.aiohttp_client")
     entity_platform = types.ModuleType("homeassistant.helpers.entity_platform")
     components = types.ModuleType("homeassistant.components")
+    diagnostics_mod = types.ModuleType("homeassistant.components.diagnostics")
     switch_mod = types.ModuleType("homeassistant.components.switch")
 
     class Platform(StrEnum):
@@ -55,6 +56,17 @@ def _install_homeassistant_stubs() -> None:
             self.hass: Any = None
             self._unique_id: str | None = None
             self._configured_unique_ids: set[str] = set()
+            self._reauth_entry: ConfigEntry | None = None
+
+        def _get_reauth_entry(self) -> ConfigEntry:
+            assert self._reauth_entry is not None
+            return self._reauth_entry
+
+        def async_update_reload_and_abort(
+            self, entry: ConfigEntry, *, data_updates: dict[str, Any]
+        ) -> dict[str, Any]:
+            entry.data = {**entry.data, **data_updates}
+            return {"type": "abort", "reason": "reauth_successful"}
 
         async def async_set_unique_id(self, unique_id: str) -> None:
             self._unique_id = unique_id
@@ -72,12 +84,14 @@ def _install_homeassistant_stubs() -> None:
             step_id: str,
             data_schema: Any = None,
             errors: dict[str, str] | None = None,
+            description_placeholders: dict[str, str] | None = None,
         ) -> dict[str, Any]:
             return {
                 "type": "form",
                 "step_id": step_id,
                 "data_schema": data_schema,
                 "errors": errors or {},
+                "description_placeholders": description_placeholders or {},
             }
 
     config_entries.ConfigEntry = ConfigEntry
@@ -139,6 +153,10 @@ def _install_homeassistant_stubs() -> None:
         def async_write_ha_state(self) -> None:
             pass
 
+    def async_redact_data(data: dict[str, Any], to_redact: set[str]) -> dict[str, Any]:
+        return {k: "**REDACTED**" if k in to_redact else v for k, v in data.items()}
+
+    diagnostics_mod.async_redact_data = async_redact_data
     switch_mod.SwitchEntity = SwitchEntity
 
     sys.modules["homeassistant"] = ha
@@ -151,6 +169,7 @@ def _install_homeassistant_stubs() -> None:
     sys.modules["homeassistant.helpers.aiohttp_client"] = aiohttp_client
     sys.modules["homeassistant.helpers.entity_platform"] = entity_platform
     sys.modules["homeassistant.components"] = components
+    sys.modules["homeassistant.components.diagnostics"] = diagnostics_mod
     sys.modules["homeassistant.components.switch"] = switch_mod
 
 

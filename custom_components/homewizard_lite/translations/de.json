@@ -8,6 +8,13 @@
           "username": "E-Mail-Adresse",
           "password": "Passwort"
         }
+      },
+      "reauth_confirm": {
+        "title": "HomeWizard Lite erneut anmelden",
+        "description": "Gib das aktualisierte Passwort für {username} ein.",
+        "data": {
+          "password": "Passwort"
+        }
       }
     },
     "error": {
@@ -15,7 +22,8 @@
       "cannot_connect": "Verbindung zur HomeWizard Cloud fehlgeschlagen."
     },
     "abort": {
-      "already_configured": "Dieser Account ist bereits eingerichtet."
+      "already_configured": "Dieser Account ist bereits eingerichtet.",
+      "reauth_successful": "Die erneute Anmeldung war erfolgreich."
     }
   }
 }

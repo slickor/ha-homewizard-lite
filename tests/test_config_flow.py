@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import aiohttp
 import pytest
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import AbortFlow
@@ -92,3 +93,48 @@ async def test_user_step_aborts_if_already_configured() -> None:
         pytest.raises(AbortFlow, match="already_configured"),
     ):
         await flow.async_step_user(user_input)
+
+
+async def test_reauth_flow_updates_password_on_valid_login() -> None:
+    """Reauth flow prompts for password and updates the config entry."""
+    flow = HomeWizardLiteConfigFlow()
+    flow.hass = HomeAssistant()
+    entry = ConfigEntry(
+        entry_id="entry-1",
+        data={CONF_USERNAME: "user@example.com", CONF_PASSWORD: "old"},
+    )
+    flow._reauth_entry = entry
+
+    form = await flow.async_step_reauth(entry.data)
+    assert form["type"] == "form"
+    assert form["step_id"] == "reauth_confirm"
+    assert form["description_placeholders"] == {CONF_USERNAME: "user@example.com"}
+
+    with patch(
+        "custom_components.homewizard_lite.config_flow.HomeWizardLiteApi.async_login",
+        new=AsyncMock(return_value="new-tok"),
+    ):
+        result = await flow.async_step_reauth_confirm({CONF_PASSWORD: "new-secret"})
+
+    assert result == {"type": "abort", "reason": "reauth_successful"}
+    assert entry.data[CONF_PASSWORD] == "new-secret"
+
+
+async def test_reauth_flow_invalid_auth() -> None:
+    """Reauth flow shows invalid_auth when password is rejected."""
+    flow = HomeWizardLiteConfigFlow()
+    flow.hass = HomeAssistant()
+    flow._reauth_entry = ConfigEntry(
+        entry_id="entry-1",
+        data={CONF_USERNAME: "user@example.com", CONF_PASSWORD: "old"},
+    )
+
+    with patch(
+        "custom_components.homewizard_lite.config_flow.HomeWizardLiteApi.async_login",
+        new=AsyncMock(side_effect=HomeWizardLiteAuthError("bad")),
+    ):
+        result = await flow.async_step_reauth_confirm({CONF_PASSWORD: "wrong"})
+
+    assert result["type"] == "form"
+    assert result["step_id"] == "reauth_confirm"
+    assert result["errors"] == {"base": "invalid_auth"}

@@ -37,7 +37,8 @@ def test_hacs_json_valid() -> None:
 
 
 def test_translations_have_matching_keys() -> None:
-    """English and German translation files share the exact same key structure."""
+    """strings.json, English, and German translation files share the same key structure."""
+    strings = json.loads((INTEGRATION_DIR / "strings.json").read_text(encoding="utf-8"))
     en = json.loads((INTEGRATION_DIR / "translations" / "en.json").read_text(encoding="utf-8"))
     de = json.loads((INTEGRATION_DIR / "translations" / "de.json").read_text(encoding="utf-8"))
-    assert _flatten_keys(en) == _flatten_keys(de)
+    assert _flatten_keys(strings) == _flatten_keys(en) == _flatten_keys(de)

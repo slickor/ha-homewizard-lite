@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [0.2.1] - 2026-11-28
+
+### Added
+- Reauthentication flow (`reauth_confirm`) when HomeWizard Cloud credentials become invalid.
+- Diagnostics support (`diagnostics.py`) with redacted credentials.
+- `strings.json` base translation file.
+- Automatic single retry on abrupt `aiohttp.ServerDisconnectedError` without triggering extra logins.
+
+## [0.2.0] - 2026-11-28
+
+### Added
+- Native async Home Assistant integration for HomeWizard Lite Smartplugs (`WPLG`) and paired 433 MHz Flamingo switches.
+- UI Config Flow with English and German translations and `brand/` icons.
+- In-memory `X-Session-Token` caching, `asyncio.Lock` login guard, and `Connection: close` headers.
+- `ConfigEntryAuthFailed` and `ConfigEntryNotReady` handling during setup.
+- HACS support (`hacs.json`), unit tests (`pytest`), and GitHub Actions CI (`pytest`, `hassfest`, `hacs`).
