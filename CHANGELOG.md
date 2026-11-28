@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.3] - 2026-11-28
+
+### Fixed
+- Use valid Home Assistant integration category `"plugs_switches"` in `manifest.json` for HACS validation.
+
 ## [0.2.2] - 2026-11-28
 
 ### Changed
