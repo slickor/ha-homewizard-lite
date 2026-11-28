@@ -1,6 +1,7 @@
 {
   "domain": "homewizard_lite",
   "name": "HomeWizard Lite",
+  "categories": ["switch"],
   "codeowners": ["@slickor"],
   "config_flow": true,
   "documentation": "https://github.com/slickor/ha-homewizard-lite",
