@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.4] - 2026-11-29
+
+### Added
+- Per-plug command serialization (`0.2s` spacing) in `async_switch` to prevent 433 MHz RF collisions and cloud disconnects during batch switching.
+- `SwitchDeviceClass.OUTLET` and `extra_state_attributes` (`plug_id`, `device_type`) on switch entities.
+
 ## [0.2.3] - 2026-11-28
 
 ### Fixed

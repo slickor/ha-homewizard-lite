@@ -245,3 +245,38 @@ async def test_async_switch_retries_once_on_server_disconnected() -> None:
 
     assert session.post.call_count == 2
     session.get.assert_not_called()
+
+
+async def test_async_switch_serializes_commands_per_plug() -> None:
+    """Concurrent async_switch calls on the same plug do not overlap."""
+    active = 0
+    max_active = 0
+
+    class _TrackingCM:
+        async def __aenter__(self):
+            nonlocal active, max_active
+            active += 1
+            max_active = max(max_active, active)
+            await asyncio.sleep(0.02)
+            resp = MagicMock()
+            resp.status = 200
+            resp.raise_for_status = MagicMock()
+            return resp
+
+        async def __aexit__(self, *args):
+            nonlocal active
+            active -= 1
+
+    session = MagicMock()
+    session.post.side_effect = lambda *a, **kw: _TrackingCM()
+
+    api = HomeWizardLiteApi(session, "user@example.com", "pw")
+    api._session_token = "tok-1"
+
+    await asyncio.gather(
+        api.async_switch("plug-1", "dev-1", True),
+        api.async_switch("plug-1", "dev-2", False),
+    )
+
+    assert session.post.call_count == 2
+    assert max_active == 1

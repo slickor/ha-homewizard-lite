@@ -1,5 +1,5 @@
 import aiohttp
-from homeassistant.components.switch import SwitchEntity
+from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
@@ -48,6 +48,7 @@ class HomeWizardLiteSwitch(SwitchEntity):
     _attr_assumed_state = True
     _attr_should_poll = False
     _attr_has_entity_name = True
+    _attr_device_class = SwitchDeviceClass.OUTLET
 
     def __init__(
         self,
@@ -66,6 +67,10 @@ class HomeWizardLiteSwitch(SwitchEntity):
         self._attr_unique_id = f"{plug_id}_{device_id}"
         self._attr_is_on = False
         self._device_type = device_type
+        self._attr_extra_state_attributes = {
+            "plug_id": plug_id,
+            "device_type": device_type,
+        }
 
     @property
     def device_info(self):

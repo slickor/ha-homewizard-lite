@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
 import pytest
+from homeassistant.components.switch import SwitchDeviceClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant
@@ -76,6 +77,11 @@ async def test_switch_setup_single_plug() -> None:
     assert added[0].assumed_state is True
     assert added[0].should_poll is False
     assert added[0].has_entity_name is True
+    assert added[0].device_class == SwitchDeviceClass.OUTLET
+    assert added[0].extra_state_attributes == {
+        "plug_id": "plug-a",
+        "device_type": "switch",
+    }
     assert added[0].is_on is False
     # Fallback name when missing
     assert added[1].name == "Switch"

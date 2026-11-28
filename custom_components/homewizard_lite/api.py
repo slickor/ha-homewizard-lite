@@ -11,6 +11,7 @@ from .const import LOGIN_URL, PLUGS_URL
 _LOGGER = logging.getLogger(__name__)
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=15)
 DISCONNECT_RETRY_DELAY = 0.2
+SWITCH_COMMAND_DELAY = 0.2
 
 
 class HomeWizardLiteAuthError(Exception):
@@ -26,6 +27,7 @@ class HomeWizardLiteApi:
         self._password_hash = hashlib.sha1(password.encode("utf-8")).hexdigest()
         self._session_token: str | None = None
         self._login_lock = asyncio.Lock()
+        self._plug_locks: dict[str, asyncio.Lock] = {}
 
     def _basic_auth_header(self) -> str:
         credentials = f"{self._username}:{self._password_hash}".encode("utf-8")
@@ -123,7 +125,10 @@ class HomeWizardLiteApi:
         return await self._request_with_auth_retry("GET", PLUGS_URL)
 
     async def async_switch(self, plug_id: str, device_id: str, turn_on: bool) -> None:
-        """Schaltbefehl an ein Gerät senden."""
+        """Schaltbefehl an ein Gerät senden (pro Plug serialisiert)."""
         url = f"{PLUGS_URL}/{plug_id}/devices/{device_id}/action"
         payload = {"action": "On" if turn_on else "Off"}
-        await self._request_with_auth_retry("POST", url, json_payload=payload)
+        lock = self._plug_locks.setdefault(plug_id, asyncio.Lock())
+        async with lock:
+            await self._request_with_auth_retry("POST", url, json_payload=payload)
+            await asyncio.sleep(SWITCH_COMMAND_DELAY)

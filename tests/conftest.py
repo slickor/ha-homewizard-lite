@@ -118,13 +118,19 @@ def _install_homeassistant_stubs() -> None:
     aiohttp_client.async_get_clientsession = MagicMock()
     entity_platform.AddEntitiesCallback = Any
 
+    class SwitchDeviceClass(StrEnum):
+        OUTLET = "outlet"
+        SWITCH = "switch"
+
     class SwitchEntity:
         _attr_assumed_state: bool = False
         _attr_should_poll: bool = True
         _attr_has_entity_name: bool = False
+        _attr_device_class: SwitchDeviceClass | None = None
         _attr_name: str | None = None
         _attr_unique_id: str | None = None
         _attr_is_on: bool | None = None
+        _attr_extra_state_attributes: dict[str, Any] | None = None
 
         @property
         def name(self) -> str | None:
@@ -137,6 +143,14 @@ def _install_homeassistant_stubs() -> None:
         @property
         def is_on(self) -> bool | None:
             return self._attr_is_on
+
+        @property
+        def device_class(self) -> SwitchDeviceClass | None:
+            return self._attr_device_class
+
+        @property
+        def extra_state_attributes(self) -> dict[str, Any] | None:
+            return self._attr_extra_state_attributes
 
         @property
         def assumed_state(self) -> bool:
@@ -157,6 +171,7 @@ def _install_homeassistant_stubs() -> None:
         return {k: "**REDACTED**" if k in to_redact else v for k, v in data.items()}
 
     diagnostics_mod.async_redact_data = async_redact_data
+    switch_mod.SwitchDeviceClass = SwitchDeviceClass
     switch_mod.SwitchEntity = SwitchEntity
 
     sys.modules["homeassistant"] = ha
