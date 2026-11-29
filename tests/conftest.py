@@ -24,6 +24,7 @@ def _install_homeassistant_stubs() -> None:
     helpers = types.ModuleType("homeassistant.helpers")
     aiohttp_client = types.ModuleType("homeassistant.helpers.aiohttp_client")
     entity_platform = types.ModuleType("homeassistant.helpers.entity_platform")
+    selector_mod = types.ModuleType("homeassistant.helpers.selector")
     components = types.ModuleType("homeassistant.components")
     diagnostics_mod = types.ModuleType("homeassistant.components.diagnostics")
     switch_mod = types.ModuleType("homeassistant.components.switch")
@@ -118,6 +119,28 @@ def _install_homeassistant_stubs() -> None:
     aiohttp_client.async_get_clientsession = MagicMock()
     entity_platform.AddEntitiesCallback = Any
 
+    class TextSelectorType(StrEnum):
+        PASSWORD = "password"
+        TEXT = "text"
+
+    @dataclass
+    class TextSelectorConfig:
+        type: TextSelectorType = TextSelectorType.TEXT
+
+    class TextSelector:
+        def __init__(self, config: TextSelectorConfig | None = None) -> None:
+            self.config = config or TextSelectorConfig()
+
+        def __call__(self, value: Any) -> str:
+            if not isinstance(value, str):
+                raise ValueError("expected str")
+            return value
+
+    selector_mod.TextSelectorType = TextSelectorType
+    selector_mod.TextSelectorConfig = TextSelectorConfig
+    selector_mod.TextSelector = TextSelector
+    helpers.selector = selector_mod
+
     class SwitchDeviceClass(StrEnum):
         OUTLET = "outlet"
         SWITCH = "switch"
@@ -183,6 +206,7 @@ def _install_homeassistant_stubs() -> None:
     sys.modules["homeassistant.helpers"] = helpers
     sys.modules["homeassistant.helpers.aiohttp_client"] = aiohttp_client
     sys.modules["homeassistant.helpers.entity_platform"] = entity_platform
+    sys.modules["homeassistant.helpers.selector"] = selector_mod
     sys.modules["homeassistant.components"] = components
     sys.modules["homeassistant.components.diagnostics"] = diagnostics_mod
     sys.modules["homeassistant.components.switch"] = switch_mod

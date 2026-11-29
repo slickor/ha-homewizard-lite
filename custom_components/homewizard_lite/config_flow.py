@@ -1,10 +1,15 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import HomeWizardLiteApi, HomeWizardLiteAuthError
 from .const import DEFAULT_NAME, DOMAIN
+
+PASSWORD_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+)
 
 
 class HomeWizardLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -45,7 +50,7 @@ class HomeWizardLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         schema = vol.Schema(
             {
                 vol.Required(CONF_USERNAME): str,
-                vol.Required(CONF_PASSWORD): str,
+                vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
@@ -70,7 +75,7 @@ class HomeWizardLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]},
                 )
 
-        schema = vol.Schema({vol.Required(CONF_PASSWORD): str})
+        schema = vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR})
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=schema,

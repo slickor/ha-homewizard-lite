@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import AbortFlow
+from homeassistant.helpers import selector
 
 from custom_components.homewizard_lite.api import HomeWizardLiteAuthError
 from custom_components.homewizard_lite.config_flow import HomeWizardLiteConfigFlow
@@ -26,6 +27,11 @@ async def test_user_step_shows_form_initially() -> None:
     assert result["type"] == "form"
     assert result["step_id"] == "user"
     assert result["errors"] == {}
+    pw_validator = next(
+        val for key, val in result["data_schema"].schema.items() if key == CONF_PASSWORD
+    )
+    assert isinstance(pw_validator, selector.TextSelector)
+    assert pw_validator.config.type == selector.TextSelectorType.PASSWORD
 
 
 async def test_user_step_creates_entry_on_valid_login() -> None:
@@ -109,6 +115,11 @@ async def test_reauth_flow_updates_password_on_valid_login() -> None:
     assert form["type"] == "form"
     assert form["step_id"] == "reauth_confirm"
     assert form["description_placeholders"] == {CONF_USERNAME: "user@example.com"}
+    pw_validator = next(
+        val for key, val in form["data_schema"].schema.items() if key == CONF_PASSWORD
+    )
+    assert isinstance(pw_validator, selector.TextSelector)
+    assert pw_validator.config.type == selector.TextSelectorType.PASSWORD
 
     with patch(
         "custom_components.homewizard_lite.config_flow.HomeWizardLiteApi.async_login",

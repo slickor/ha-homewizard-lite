@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.5] - 2026-11-29
+
+### Fixed
+- Mask password input in Config Flow (`user` and `reauth_confirm` steps) using `selector.TextSelector` (`TextSelectorType.PASSWORD`).
+
 ## [0.2.4] - 2026-11-29
 
 ### Added
