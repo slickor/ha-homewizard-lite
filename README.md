@@ -1,6 +1,11 @@
 # HomeWizard Lite for Home Assistant
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
+[![GitHub Release](https://img.shields.io/github/v/release/slickor/ha-homewizard-lite)](https://github.com/slickor/ha-homewizard-lite/releases)
+[![Validate](https://github.com/slickor/ha-homewizard-lite/actions/workflows/validate.yml/badge.svg)](https://github.com/slickor/ha-homewizard-lite/actions/workflows/validate.yml)
+[![License](https://img.shields.io/github/license/slickor/ha-homewizard-lite)](LICENSE)
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=slickor&repository=ha-homewizard-lite&category=integration)
 
 A native Home Assistant custom integration for older **HomeWizard Lite** smart plugs (WPLG series) and paired 433 MHz Flamingo switches.
 
