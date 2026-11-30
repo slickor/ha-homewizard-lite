@@ -1,6 +1,6 @@
 # HomeWizard Lite for Home Assistant
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
+[![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
 
 A native Home Assistant custom integration for older **HomeWizard Lite** smart plugs (WPLG series) and paired 433 MHz Flamingo switches.
 
@@ -27,10 +27,8 @@ This project is based on the HomeWizard Lite Cloud API reverse-engineered in [ba
 ### Option 1: HACS (Recommended)
 
 1. Open **HACS** in Home Assistant.
-2. Go to **Integrations** → click the three dots in the top right → **Custom repositories**.
-3. Add `https://github.com/slickor/ha-homewizard-lite` and select **Integration** as the category.
-4. Search for **HomeWizard Lite** and click **Download**.
-5. Restart Home Assistant.
+2. Search for **HomeWizard Lite** and click **Download**.
+3. Restart Home Assistant.
 
 ### Option 2: Manual Installation
 
