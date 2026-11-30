@@ -35,6 +35,8 @@ This project is based on the HomeWizard Lite Cloud API reverse-engineered in [ba
 2. Search for **HomeWizard Lite** and click **Download**.
 3. Restart Home Assistant.
 
+> **Fallback (Custom Repository):** If **HomeWizard Lite** does not appear in the HACS search yet, open **HACS → Integrations → ⋮ (top right) → Custom repositories**, add `https://github.com/slickor/ha-homewizard-lite` with category **Integration**, and then download it.
+
 ### Option 2: Manual Installation
 
 1. Copy the `custom_components/homewizard_lite` directory into your Home Assistant `<config>/custom_components/` directory.
