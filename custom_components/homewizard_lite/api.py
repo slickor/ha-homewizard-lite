@@ -18,6 +18,10 @@ class HomeWizardLiteAuthError(Exception):
     """Fehler bei der Anmeldung."""
 
 
+class _HomeWizardLiteUnauthorizedError(Exception):
+    """Interner Marker für abgelaufenes oder ungültiges Session-Token."""
+
+
 class HomeWizardLiteApi:
     """Asynchroner Client für die HomeWizard Lite Cloud API."""
 
@@ -87,11 +91,11 @@ class HomeWizardLiteApi:
             try:
                 async with request_fn(url, **kwargs) as resp:
                     if resp.status in (401, 403):
-                        return ("AUTH_ERROR", None)
+                        raise _HomeWizardLiteUnauthorizedError()
                     resp.raise_for_status()
                     if method == "GET":
-                        return ("OK", await resp.json(content_type=None))
-                    return ("OK", None)
+                        return await resp.json(content_type=None)
+                    return None
             except aiohttp.ServerDisconnectedError:
                 if attempt == 0:
                     _LOGGER.debug("Cloud disconnected abruptly on %s %s; retrying once", method, url)
@@ -111,14 +115,17 @@ class HomeWizardLiteApi:
         if json_payload is not None:
             headers["Content-Type"] = "application/json"
 
-        status, data = await self._send_request(method, url, headers, json_payload)
-        if status == "AUTH_ERROR":
+        try:
+            return await self._send_request(method, url, headers, json_payload)
+        except _HomeWizardLiteUnauthorizedError as err:
             token = await self._refresh_token(token)
             headers["X-Session-Token"] = token
-            status, data = await self._send_request(method, url, headers, json_payload)
-            if status == "AUTH_ERROR":
-                raise HomeWizardLiteAuthError("Authentifizierung nach Token-Refresh fehlgeschlagen")
-        return data
+            try:
+                return await self._send_request(method, url, headers, json_payload)
+            except _HomeWizardLiteUnauthorizedError as retry_err:
+                raise HomeWizardLiteAuthError(
+                    "Authentifizierung nach Token-Refresh fehlgeschlagen"
+                ) from retry_err
 
     async def async_get_plugs(self) -> list[dict]:
         """Alle Smartplugs und angelernten Geräte abrufen."""
