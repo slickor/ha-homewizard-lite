@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.8] - 2026-12-12
+
+### Changed
+- Maintenance release to publish formatted release notes directly in Home Assistant / HACS update dialogs.
+
 ## [0.2.7] - 2026-12-12
 
 ### Added
