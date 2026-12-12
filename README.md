@@ -19,7 +19,8 @@ This project is based on the HomeWizard Lite Cloud API reverse-engineered in [ba
   - Sends `Connection: close` headers as expected by the HomeWizard Lite Cloud.
   - Re-authenticates automatically on `401`/`403` responses.
   - Uses `assumed_state` without aggressive polling.
-- **UI Configuration**: Easy setup via Config Flow (no `configuration.yaml` required).
+- **UI Configuration**: Easy setup via Config Flow (no `configuration.yaml` required) with configurable SSL certificate verification.
+- **SSL Workaround for Legacy Cloud**: Keep your plugs working even when the official HomeWizard Lite app fails due to expired backend certificates.
 - **Translations**: English (`en`) and German (`de`).
 
 ## Supported Devices
@@ -49,11 +50,20 @@ This project is based on the HomeWizard Lite Cloud API reverse-engineered in [ba
 3. Enter the email address and password of your HomeWizard Lite app account.
 4. *(Optional)* **Verify SSL certificate** (`verify_ssl`) is enabled by default. If `cloud.homewizard.com` has an expired SSL certificate, you can disable it during setup or later via **Configure** on the integration entry.
 
+## Expired SSL Certificate Workaround (Official App Not Working)
+
+> [!IMPORTANT]
+> The legacy HomeWizard Lite backend domain (`cloud.homewizard.com`) has an **expired SSL certificate**. Because mobile operating systems enforce strict SSL validation, the **official HomeWizard Lite mobile app stops working** and cannot connect or log in.
+>
+> This integration provides a built-in workaround:
+> - During setup (or anytime later via **Settings** → **Devices & Services** → **HomeWizard Lite** → **Configure**), uncheck **Verify SSL certificate** (`verify_ssl = false`).
+> - This allows Home Assistant to continue controlling your smartplugs and 433 MHz switches even when the official app is completely dead due to certificate issues.
+
 ## Known Limitations
 
 - Requires an active internet connection to communicate with the HomeWizard Lite Cloud (`cloud.homewizard.com` / `plug.homewizard.com`).
 - Switches use `assumed_state = True` and `should_poll = False` to avoid hitting cloud rate limits.
-- HomeWizard's legacy `cloud.homewizard.com` endpoint may occasionally have an expired SSL certificate; if so, disable **Verify SSL certificate** in the integration options as a workaround.
+- HomeWizard's legacy `cloud.homewizard.com` endpoint frequently has an expired SSL certificate. Disable **Verify SSL certificate** in the integration options to keep controlling your devices when the official app fails.
 
 ## Development & Testing
 
