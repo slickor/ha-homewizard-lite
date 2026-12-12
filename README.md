@@ -47,11 +47,13 @@ This project is based on the HomeWizard Lite Cloud API reverse-engineered in [ba
 1. In Home Assistant, go to **Settings** → **Devices & Services**.
 2. Click **Add Integration** and search for **HomeWizard Lite**.
 3. Enter the email address and password of your HomeWizard Lite app account.
+4. *(Optional)* **Verify SSL certificate** (`verify_ssl`) is enabled by default. If `cloud.homewizard.com` has an expired SSL certificate, you can disable it during setup or later via **Configure** on the integration entry.
 
 ## Known Limitations
 
 - Requires an active internet connection to communicate with the HomeWizard Lite Cloud (`cloud.homewizard.com` / `plug.homewizard.com`).
 - Switches use `assumed_state = True` and `should_poll = False` to avoid hitting cloud rate limits.
+- HomeWizard's legacy `cloud.homewizard.com` endpoint may occasionally have an expired SSL certificate; if so, disable **Verify SSL certificate** in the integration options as a workaround.
 
 ## Development & Testing
 
