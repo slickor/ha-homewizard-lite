@@ -301,3 +301,22 @@ async def test_async_switch_serializes_commands_per_plug() -> None:
 
     assert session.post.call_count == 2
     assert max_active == 1
+
+
+async def test_verify_ssl_false_passes_ssl_false() -> None:
+    """When verify_ssl=False, ssl=False is passed to login, get_plugs, and switch."""
+    session = MagicMock()
+    session.get.side_effect = [
+        _make_response(200, {"status": "ok", "session": "tok-insecure"}),
+        _make_response(200, []),
+    ]
+    session.post.return_value = _make_response(200)
+
+    api = HomeWizardLiteApi(session, "user@example.com", "pw", verify_ssl=False)
+    await api.async_login()
+    await api.async_get_plugs()
+    await api.async_switch("plug-1", "dev-1", True)
+
+    assert session.get.call_args_list[0].kwargs["ssl"] is False
+    assert session.get.call_args_list[1].kwargs["ssl"] is False
+    assert session.post.call_args_list[0].kwargs["ssl"] is False

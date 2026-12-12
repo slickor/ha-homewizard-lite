@@ -6,7 +6,8 @@
         "description": "Enter your HomeWizard Lite app credentials.",
         "data": {
           "username": "Email address",
-          "password": "Password"
+          "password": "Password",
+          "verify_ssl": "Verify SSL certificate (only disable if the cloud certificate has expired)"
         }
       },
       "reauth_confirm": {
@@ -19,11 +20,23 @@
     },
     "error": {
       "invalid_auth": "Invalid email address or password.",
-      "cannot_connect": "Failed to connect to the HomeWizard Cloud."
+      "cannot_connect": "Failed to connect to the HomeWizard Cloud.",
+      "ssl_error": "SSL certificate verification failed (expired cloud certificate). You can disable SSL certificate verification."
     },
     "abort": {
       "already_configured": "This account is already configured.",
       "reauth_successful": "Re-authentication was successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HomeWizard Lite Options",
+        "description": "Only disable SSL certificate verification if the HomeWizard Cloud certificate has expired.",
+        "data": {
+          "verify_ssl": "Verify SSL certificate"
+        }
+      }
     }
   }
 }

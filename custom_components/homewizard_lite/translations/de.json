@@ -6,7 +6,8 @@
         "description": "Gib deine Zugangsdaten aus der HomeWizard Lite App ein.",
         "data": {
           "username": "E-Mail-Adresse",
-          "password": "Passwort"
+          "password": "Passwort",
+          "verify_ssl": "SSL-Zertifikat prüfen (nur deaktivieren, falls das Cloud-Zertifikat abgelaufen ist)"
         }
       },
       "reauth_confirm": {
@@ -19,11 +20,23 @@
     },
     "error": {
       "invalid_auth": "Ungültige E-Mail-Adresse oder falsches Passwort.",
-      "cannot_connect": "Verbindung zur HomeWizard Cloud fehlgeschlagen."
+      "cannot_connect": "Verbindung zur HomeWizard Cloud fehlgeschlagen.",
+      "ssl_error": "SSL-Zertifikatsprüfung der HomeWizard Cloud fehlgeschlagen (abgelaufenes Zertifikat). Du kannst „SSL-Zertifikat prüfen“ deaktivieren."
     },
     "abort": {
       "already_configured": "Dieser Account ist bereits eingerichtet.",
       "reauth_successful": "Die erneute Anmeldung war erfolgreich."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HomeWizard Lite Optionen",
+        "description": "Deaktiviere die SSL-Zertifikatsprüfung nur, wenn das Zertifikat der HomeWizard Cloud abgelaufen ist.",
+        "data": {
+          "verify_ssl": "SSL-Zertifikat prüfen"
+        }
+      }
     }
   }
 }

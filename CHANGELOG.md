@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.7] - 2026-12-12
+
+### Added
+- Optional `verify_ssl` setting (default `True`) in Config Flow and new Options Flow (`Configure` button) to allow connecting even when `cloud.homewizard.com` has an expired SSL certificate.
+- Dedicated `ssl_error` message in Config Flow when SSL verification fails.
+
 ## [0.2.6] - 2026-12-12
 
 ### Added

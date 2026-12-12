@@ -25,10 +25,17 @@ class _HomeWizardLiteUnauthorizedError(Exception):
 class HomeWizardLiteApi:
     """Asynchroner Client für die HomeWizard Lite Cloud API."""
 
-    def __init__(self, session: aiohttp.ClientSession, username: str, password: str) -> None:
+    def __init__(
+        self,
+        session: aiohttp.ClientSession,
+        username: str,
+        password: str,
+        verify_ssl: bool = True,
+    ) -> None:
         self._session = session
         self._username = username
         self._password_hash = hashlib.sha1(password.encode("utf-8")).hexdigest()
+        self._verify_ssl = verify_ssl
         self._session_token: str | None = None
         self._login_lock = asyncio.Lock()
         self._plug_locks: dict[str, asyncio.Lock] = {}
@@ -43,11 +50,13 @@ class HomeWizardLiteApi:
             "Connection": "close",
         }
 
+        kwargs: dict[str, Any] = {"headers": headers, "timeout": REQUEST_TIMEOUT}
+        if not self._verify_ssl:
+            kwargs["ssl"] = False
+
         for attempt in range(2):
             try:
-                async with self._session.get(
-                    LOGIN_URL, headers=headers, timeout=REQUEST_TIMEOUT
-                ) as resp:
+                async with self._session.get(LOGIN_URL, **kwargs) as resp:
                     if resp.status in (401, 403):
                         raise HomeWizardLiteAuthError("Login fehlgeschlagen")
                     resp.raise_for_status()
@@ -96,6 +105,8 @@ class HomeWizardLiteApi:
         kwargs: dict[str, Any] = {"headers": headers, "timeout": REQUEST_TIMEOUT}
         if json_payload is not None:
             kwargs["json"] = json_payload
+        if not self._verify_ssl:
+            kwargs["ssl"] = False
 
         for attempt in range(2):
             try:

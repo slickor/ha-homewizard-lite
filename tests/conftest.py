@@ -34,6 +34,7 @@ def _install_homeassistant_stubs() -> None:
 
     const.CONF_USERNAME = "username"
     const.CONF_PASSWORD = "password"
+    const.CONF_VERIFY_SSL = "verify_ssl"
     const.Platform = Platform
 
     class AbortFlow(Exception):
@@ -47,6 +48,13 @@ def _install_homeassistant_stubs() -> None:
     class ConfigEntry:
         entry_id: str = "test_entry_id"
         data: dict[str, Any] = field(default_factory=dict)
+        options: dict[str, Any] = field(default_factory=dict)
+
+        def add_update_listener(self, listener: Any) -> Any:
+            return lambda: None
+
+        def async_on_unload(self, func: Any) -> None:
+            pass
 
     class ConfigFlow:
         def __init_subclass__(cls, domain: str | None = None, **kwargs: Any) -> None:
@@ -95,8 +103,30 @@ def _install_homeassistant_stubs() -> None:
                 "description_placeholders": description_placeholders or {},
             }
 
+    class OptionsFlow:
+        def __init__(self) -> None:
+            self.config_entry: ConfigEntry | None = None
+
+        def async_create_entry(self, *, title: str, data: dict[str, Any]) -> dict[str, Any]:
+            return {"type": "create_entry", "title": title, "data": data}
+
+        def async_show_form(
+            self,
+            *,
+            step_id: str,
+            data_schema: Any = None,
+            errors: dict[str, str] | None = None,
+        ) -> dict[str, Any]:
+            return {
+                "type": "form",
+                "step_id": step_id,
+                "data_schema": data_schema,
+                "errors": errors or {},
+            }
+
     config_entries.ConfigEntry = ConfigEntry
     config_entries.ConfigFlow = ConfigFlow
+    config_entries.OptionsFlow = OptionsFlow
 
     class HomeAssistant:
         def __init__(self) -> None:
@@ -104,8 +134,10 @@ def _install_homeassistant_stubs() -> None:
             self.config_entries = MagicMock()
             self.config_entries.async_forward_entry_setups = AsyncMock(return_value=True)
             self.config_entries.async_unload_platforms = AsyncMock(return_value=True)
+            self.config_entries.async_reload = AsyncMock(return_value=True)
 
     core.HomeAssistant = HomeAssistant
+    core.callback = lambda fn: fn
 
     class ConfigEntryAuthFailed(Exception):
         pass
