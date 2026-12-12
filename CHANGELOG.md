@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.9] - 2026-12-12
+
+### Changed
+- Atomic tag + release creation with changelog notes so Home Assistant / HACS always receives release notes immediately on release.
+
 ## [0.2.8] - 2026-12-12
 
 ### Changed
