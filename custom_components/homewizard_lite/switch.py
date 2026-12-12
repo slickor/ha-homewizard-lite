@@ -1,3 +1,5 @@
+import logging
+
 import aiohttp
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
 from homeassistant.config_entries import ConfigEntry
@@ -7,6 +9,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import HomeWizardLiteApi, HomeWizardLiteAuthError
 from .const import DEFAULT_NAME, DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(
@@ -21,7 +25,12 @@ async def async_setup_entry(
     except HomeWizardLiteAuthError as err:
         raise ConfigEntryAuthFailed("Ungültige HomeWizard Lite Zugangsdaten") from err
     except (aiohttp.ClientError, TimeoutError) as err:
-        raise ConfigEntryNotReady("HomeWizard Cloud nicht erreichbar") from err
+        _LOGGER.warning(
+            "HomeWizard Cloud connection error while fetching plugs: %s (%s)",
+            type(err).__name__,
+            err,
+        )
+        raise ConfigEntryNotReady(f"HomeWizard Cloud nicht erreichbar: {err}") from err
 
     entities = []
     for index, plug in enumerate(plugs, start=1):

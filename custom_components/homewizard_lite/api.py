@@ -43,17 +43,27 @@ class HomeWizardLiteApi:
             "Connection": "close",
         }
 
-        async with self._session.get(
-            LOGIN_URL, headers=headers, timeout=REQUEST_TIMEOUT
-        ) as resp:
-            if resp.status in (401, 403):
-                raise HomeWizardLiteAuthError("Login fehlgeschlagen")
-            resp.raise_for_status()
-            data = await resp.json(content_type=None)
-            if data.get("status") != "ok" or "session" not in data:
-                raise HomeWizardLiteAuthError(data.get("errorMessage", "Login fehlgeschlagen"))
-            self._session_token = data["session"]
-            return self._session_token
+        for attempt in range(2):
+            try:
+                async with self._session.get(
+                    LOGIN_URL, headers=headers, timeout=REQUEST_TIMEOUT
+                ) as resp:
+                    if resp.status in (401, 403):
+                        raise HomeWizardLiteAuthError("Login fehlgeschlagen")
+                    resp.raise_for_status()
+                    data = await resp.json(content_type=None)
+                    if data.get("status") != "ok" or "session" not in data:
+                        raise HomeWizardLiteAuthError(
+                            data.get("errorMessage", "Login fehlgeschlagen")
+                        )
+                    self._session_token = data["session"]
+                    return self._session_token
+            except aiohttp.ServerDisconnectedError:
+                if attempt == 0:
+                    _LOGGER.debug("Cloud disconnected abruptly during login; retrying once")
+                    await asyncio.sleep(DISCONNECT_RETRY_DELAY)
+                    continue
+                raise
 
     async def async_login(self) -> str:
         """Session-Token bei der HomeWizard Cloud anfordern."""

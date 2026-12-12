@@ -95,6 +95,27 @@ async def test_async_login_http_server_error() -> None:
         await api.async_login()
 
 
+async def test_async_login_retries_once_on_server_disconnected() -> None:
+    """Login retries once on ServerDisconnectedError and succeeds."""
+    disconnect_cm = MagicMock()
+    disconnect_cm.__aenter__ = AsyncMock(
+        side_effect=aiohttp.ServerDisconnectedError("closed")
+    )
+    disconnect_cm.__aexit__ = AsyncMock(return_value=None)
+
+    session = MagicMock()
+    session.get.side_effect = [
+        disconnect_cm,
+        _make_response(200, {"status": "ok", "session": "recovered-token"}),
+    ]
+
+    api = HomeWizardLiteApi(session, "user@example.com", "pw")
+    token = await api.async_login()
+
+    assert token == "recovered-token"
+    assert session.get.call_count == 2
+
+
 async def test_async_get_plugs_caches_session_token() -> None:
     """Subsequent async_get_plugs calls reuse the cached session token without re-login."""
     session = MagicMock()

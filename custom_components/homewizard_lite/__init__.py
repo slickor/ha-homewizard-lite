@@ -1,3 +1,5 @@
+import logging
+
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
@@ -8,6 +10,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import HomeWizardLiteApi, HomeWizardLiteAuthError
 from .const import DOMAIN
 
+_LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.SWITCH]
 
 
@@ -24,7 +27,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except HomeWizardLiteAuthError as err:
         raise ConfigEntryAuthFailed("Ungültige HomeWizard Lite Zugangsdaten") from err
     except (aiohttp.ClientError, TimeoutError) as err:
-        raise ConfigEntryNotReady("HomeWizard Cloud nicht erreichbar") from err
+        _LOGGER.warning(
+            "HomeWizard Cloud connection error during setup: %s (%s)",
+            type(err).__name__,
+            err,
+        )
+        raise ConfigEntryNotReady(f"HomeWizard Cloud nicht erreichbar: {err}") from err
 
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = api

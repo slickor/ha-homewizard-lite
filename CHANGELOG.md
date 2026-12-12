@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.6] - 2026-12-12
+
+### Added
+- Single automatic retry on `aiohttp.ServerDisconnectedError` during login (`_perform_login`).
+- Detailed warning logs and exception details in `ConfigEntryNotReady` during setup/plug fetch.
+
 ## [0.2.5] - 2026-11-29
 
 ### Fixed
