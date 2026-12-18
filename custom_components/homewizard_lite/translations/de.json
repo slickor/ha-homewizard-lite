@@ -32,9 +32,10 @@
     "step": {
       "init": {
         "title": "HomeWizard Lite Optionen",
-        "description": "Deaktiviere die SSL-Zertifikatsprüfung nur, wenn das Zertifikat der HomeWizard Cloud abgelaufen ist.",
+        "description": "Deaktiviere die SSL-Zertifikatsprüfung nur, wenn das Zertifikat der HomeWizard Cloud abgelaufen ist. Die Schaltverzögerung legt die Pause zwischen aufeinanderfolgenden Schaltbefehlen an denselben Plug fest.",
         "data": {
-          "verify_ssl": "SSL-Zertifikat prüfen"
+          "verify_ssl": "SSL-Zertifikat prüfen",
+          "switch_delay": "Schaltverzögerung (ms)"
         }
       }
     }

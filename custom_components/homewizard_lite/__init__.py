@@ -8,7 +8,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import HomeWizardLiteApi, HomeWizardLiteAuthError
-from .const import DEFAULT_VERIFY_SSL, DOMAIN
+from .const import CONF_SWITCH_DELAY, DEFAULT_SWITCH_DELAY, DEFAULT_VERIFY_SSL, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.SWITCH]
@@ -25,11 +25,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     verify_ssl = entry.options.get(
         CONF_VERIFY_SSL, entry.data.get(CONF_VERIFY_SSL, DEFAULT_VERIFY_SSL)
     )
+    switch_delay_ms = entry.options.get(
+        CONF_SWITCH_DELAY, entry.data.get(CONF_SWITCH_DELAY, DEFAULT_SWITCH_DELAY)
+    )
     api = HomeWizardLiteApi(
         session,
         entry.data[CONF_USERNAME],
         entry.data[CONF_PASSWORD],
         verify_ssl=verify_ssl,
+        switch_delay=switch_delay_ms / 1000.0,
     )
     try:
         await api.async_login()
@@ -45,6 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = api
+    entry.runtime_data = api
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

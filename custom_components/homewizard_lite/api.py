@@ -31,11 +31,13 @@ class HomeWizardLiteApi:
         username: str,
         password: str,
         verify_ssl: bool = True,
+        switch_delay: float = SWITCH_COMMAND_DELAY,
     ) -> None:
         self._session = session
         self._username = username
         self._password_hash = hashlib.sha1(password.encode("utf-8")).hexdigest()
         self._verify_ssl = verify_ssl
+        self.switch_delay = switch_delay
         self._session_token: str | None = None
         self._login_lock = asyncio.Lock()
         self._plug_locks: dict[str, asyncio.Lock] = {}
@@ -159,4 +161,5 @@ class HomeWizardLiteApi:
         lock = self._plug_locks.setdefault(plug_id, asyncio.Lock())
         async with lock:
             await self._request_with_auth_retry("POST", url, json_payload=payload)
-            await asyncio.sleep(SWITCH_COMMAND_DELAY)
+            if self.switch_delay > 0:
+                await asyncio.sleep(self.switch_delay)

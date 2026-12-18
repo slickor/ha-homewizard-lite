@@ -3,3 +3,7 @@ LOGIN_URL = "https://cloud.homewizard.com/account/login"
 PLUGS_URL = "https://plug.homewizard.com/plugs"
 DEFAULT_NAME = "Homewizard_Lite"
 DEFAULT_VERIFY_SSL = True
+CONF_SWITCH_DELAY = "switch_delay"
+DEFAULT_SWITCH_DELAY = 200  # milliseconds
+MIN_SWITCH_DELAY = 50
+MAX_SWITCH_DELAY = 1000

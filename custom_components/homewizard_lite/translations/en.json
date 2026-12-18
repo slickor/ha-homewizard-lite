@@ -32,9 +32,10 @@
     "step": {
       "init": {
         "title": "HomeWizard Lite Options",
-        "description": "Only disable SSL certificate verification if the HomeWizard Cloud certificate has expired.",
+        "description": "Only disable SSL certificate verification if the HomeWizard Cloud certificate has expired. Switch delay controls the pause between consecutive switch commands to the same plug.",
         "data": {
-          "verify_ssl": "Verify SSL certificate"
+          "verify_ssl": "Verify SSL certificate",
+          "switch_delay": "Switch command delay (ms)"
         }
       }
     }

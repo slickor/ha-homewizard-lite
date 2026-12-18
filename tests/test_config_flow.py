@@ -17,7 +17,10 @@ from custom_components.homewizard_lite.config_flow import (
     HomeWizardLiteConfigFlow,
     HomeWizardLiteOptionsFlow,
 )
-from custom_components.homewizard_lite.const import DEFAULT_NAME
+from custom_components.homewizard_lite.const import (
+    CONF_SWITCH_DELAY,
+    DEFAULT_NAME,
+)
 
 
 async def test_user_step_shows_form_initially() -> None:
@@ -187,6 +190,18 @@ async def test_options_flow_updates_verify_ssl() -> None:
     form = await options_flow.async_step_init()
     assert form["type"] == "form"
     assert form["step_id"] == "init"
+    delay_validator = next(
+        val
+        for key, val in form["data_schema"].schema.items()
+        if key == CONF_SWITCH_DELAY
+    )
+    assert isinstance(delay_validator, selector.NumberSelector)
 
-    result = await options_flow.async_step_init({CONF_VERIFY_SSL: False})
-    assert result == {"type": "create_entry", "title": "", "data": {CONF_VERIFY_SSL: False}}
+    result = await options_flow.async_step_init(
+        {CONF_VERIFY_SSL: False, CONF_SWITCH_DELAY: 350}
+    )
+    assert result == {
+        "type": "create_entry",
+        "title": "",
+        "data": {CONF_VERIFY_SSL: False, CONF_SWITCH_DELAY: 350},
+    }

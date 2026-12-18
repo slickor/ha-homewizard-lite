@@ -169,6 +169,55 @@ async def test_integration_setup_raises_not_ready_on_network_error() -> None:
         await async_setup_entry(hass, entry)
 
 
+async def test_switch_setup_uses_plug_name_from_api() -> None:
+    """When the API provides a plug name, it is used for device_info['name']."""
+    hass = HomeAssistant()
+    entry = ConfigEntry(entry_id="entry-1")
+    api = MagicMock()
+    api.async_get_plugs = AsyncMock(
+        return_value=[
+            {
+                "id": "plug-a",
+                "name": "Flur Plug",
+                "devices": [{"id": "d1", "name": "Flurlicht"}],
+            }
+        ]
+    )
+    entry.runtime_data = api
+
+    added: list[HomeWizardLiteSwitch] = []
+    await async_setup_switch_entry(hass, entry, added.extend)
+
+    assert len(added) == 1
+    assert added[0].device_info["name"] == "Flur Plug"
+
+
+async def test_switch_availability_on_error_and_recovery() -> None:
+    """Entity becomes unavailable on switch error and recovers on success."""
+    api = MagicMock()
+    api.async_switch = AsyncMock(side_effect=aiohttp.ClientError("timeout"))
+    entity = HomeWizardLiteSwitch(
+        api=api,
+        plug_id="plug-1",
+        plug_name=DEFAULT_NAME,
+        device_id="dev-1",
+        device_name="Flamingo 1",
+        device_type="switch",
+    )
+    entity.async_write_ha_state = MagicMock()
+
+    with pytest.raises(aiohttp.ClientError):
+        await entity.async_turn_on()
+    assert entity._attr_available is False
+    assert entity.async_write_ha_state.call_count == 1
+
+    api.async_switch = AsyncMock(return_value=None)
+    await entity.async_turn_on()
+    assert entity._attr_available is True
+    assert entity.is_on is True
+    assert entity.async_write_ha_state.call_count == 2
+
+
 async def test_switch_setup_raises_not_ready_on_network_error() -> None:
     """Transient aiohttp errors during switch setup raise ConfigEntryNotReady."""
     hass = HomeAssistant()

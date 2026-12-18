@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-12-18
+
+### Added
+- Configurable `switch_delay` option (50–1000 ms slider) in the Options Flow to tune spacing between consecutive switch commands to the same plug.
+- Enhanced diagnostics output with `options` and sanitized `plugs` payload (masked IDs, preserved `name` and `typeName`), plus `plugs_error` reporting on fetch failure.
+- Entity availability handling: switches are marked unavailable on failed commands and recover automatically on the next successful command.
+- GitHub issue templates for bug reports and feature requests.
+
+### Changed
+- Adopted `entry.runtime_data` for storing the API client (with fallback to `hass.data[DOMAIN]` for compatibility).
+- Improved plug naming to prefer `plug.get("name")` from the API before falling back to `DEFAULT_NAME`.
+
 ## [0.2.9] - 2026-12-12
 
 ### Changed

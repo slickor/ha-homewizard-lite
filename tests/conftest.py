@@ -168,9 +168,33 @@ def _install_homeassistant_stubs() -> None:
                 raise ValueError("expected str")
             return value
 
+    class NumberSelectorMode(StrEnum):
+        BOX = "box"
+        SLIDER = "slider"
+
+    @dataclass
+    class NumberSelectorConfig:
+        min: float | None = None
+        max: float | None = None
+        step: float | None = None
+        mode: NumberSelectorMode = NumberSelectorMode.BOX
+        unit_of_measurement: str | None = None
+
+    class NumberSelector:
+        def __init__(self, config: NumberSelectorConfig | None = None) -> None:
+            self.config = config or NumberSelectorConfig()
+
+        def __call__(self, value: Any) -> float | int:
+            if not isinstance(value, (int, float)):
+                raise ValueError("expected number")
+            return value
+
     selector_mod.TextSelectorType = TextSelectorType
     selector_mod.TextSelectorConfig = TextSelectorConfig
     selector_mod.TextSelector = TextSelector
+    selector_mod.NumberSelectorMode = NumberSelectorMode
+    selector_mod.NumberSelectorConfig = NumberSelectorConfig
+    selector_mod.NumberSelector = NumberSelector
     helpers.selector = selector_mod
 
     class SwitchDeviceClass(StrEnum):

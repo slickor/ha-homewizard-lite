@@ -7,10 +7,27 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import HomeWizardLiteApi, HomeWizardLiteAuthError
-from .const import DEFAULT_NAME, DEFAULT_VERIFY_SSL, DOMAIN
+from .const import (
+    CONF_SWITCH_DELAY,
+    DEFAULT_NAME,
+    DEFAULT_SWITCH_DELAY,
+    DEFAULT_VERIFY_SSL,
+    DOMAIN,
+    MAX_SWITCH_DELAY,
+    MIN_SWITCH_DELAY,
+)
 
 PASSWORD_SELECTOR = selector.TextSelector(
     selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+)
+SWITCH_DELAY_SELECTOR = selector.NumberSelector(
+    selector.NumberSelectorConfig(
+        min=MIN_SWITCH_DELAY,
+        max=MAX_SWITCH_DELAY,
+        step=50,
+        mode=selector.NumberSelectorMode.SLIDER,
+        unit_of_measurement="ms",
+    )
 )
 
 
@@ -121,9 +138,16 @@ class HomeWizardLiteOptionsFlow(config_entries.OptionsFlow):
             CONF_VERIFY_SSL,
             self.config_entry.data.get(CONF_VERIFY_SSL, DEFAULT_VERIFY_SSL),
         )
+        current_switch_delay = self.config_entry.options.get(
+            CONF_SWITCH_DELAY,
+            self.config_entry.data.get(CONF_SWITCH_DELAY, DEFAULT_SWITCH_DELAY),
+        )
         schema = vol.Schema(
             {
                 vol.Optional(CONF_VERIFY_SSL, default=current_verify_ssl): bool,
+                vol.Optional(
+                    CONF_SWITCH_DELAY, default=current_switch_delay
+                ): SWITCH_DELAY_SELECTOR,
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

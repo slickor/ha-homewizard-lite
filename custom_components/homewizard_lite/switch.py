@@ -19,7 +19,9 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Alle Schalter aus der HomeWizard Cloud anlegen."""
-    api: HomeWizardLiteApi = hass.data[DOMAIN][entry.entry_id]
+    api: HomeWizardLiteApi = (
+        getattr(entry, "runtime_data", None) or hass.data[DOMAIN][entry.entry_id]
+    )
     try:
         plugs = await api.async_get_plugs()
     except HomeWizardLiteAuthError as err:
@@ -35,7 +37,9 @@ async def async_setup_entry(
     entities = []
     for index, plug in enumerate(plugs, start=1):
         plug_id = plug["id"]
-        plug_name = DEFAULT_NAME if len(plugs) == 1 else f"{DEFAULT_NAME}_{index}"
+        plug_name = plug.get("name") or (
+            DEFAULT_NAME if len(plugs) == 1 else f"{DEFAULT_NAME}_{index}"
+        )
         for device in plug.get("devices", []):
             entities.append(
                 HomeWizardLiteSwitch(
@@ -58,6 +62,7 @@ class HomeWizardLiteSwitch(SwitchEntity):
     _attr_should_poll = False
     _attr_has_entity_name = True
     _attr_device_class = SwitchDeviceClass.OUTLET
+    _attr_available = True
 
     def __init__(
         self,
@@ -91,11 +96,23 @@ class HomeWizardLiteSwitch(SwitchEntity):
         }
 
     async def async_turn_on(self, **kwargs) -> None:
-        await self._api.async_switch(self._plug_id, self._device_id, True)
+        try:
+            await self._api.async_switch(self._plug_id, self._device_id, True)
+        except Exception:
+            self._attr_available = False
+            self.async_write_ha_state()
+            raise
+        self._attr_available = True
         self._attr_is_on = True
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs) -> None:
-        await self._api.async_switch(self._plug_id, self._device_id, False)
+        try:
+            await self._api.async_switch(self._plug_id, self._device_id, False)
+        except Exception:
+            self._attr_available = False
+            self.async_write_ha_state()
+            raise
+        self._attr_available = True
         self._attr_is_on = False
         self.async_write_ha_state()
